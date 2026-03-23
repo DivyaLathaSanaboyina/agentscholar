@@ -1,0 +1,189 @@
+"""
+export.py  -  AgentScholar
+─────────────────────────────────────────────────────────────────────────────
+PDF report generation for research answers.
+Uses fpdf2 (pure Python, no system dependencies).
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from datetime import datetime
+from pathlib import Path
+
+from loguru import logger
+
+
+def generate_pdf_report(question: str, answer: str, output_dir: str = "./exports") -> str:
+    """
+    Generate a professional PDF report from a research answer.
+
+    Returns the path to the generated PDF file.
+    """
+    try:
+        from fpdf import FPDF
+    except ImportError:
+        raise ImportError("fpdf2 not installed. Run: pip install fpdf2")
+
+    # Ensure output directory exists
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+
+    # Clean answer text (remove HTML tags if any)
+    clean_answer = re.sub(r'<[^>]+>', '', answer)
+    clean_answer = clean_answer.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
+
+    # Generate filename
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    safe_q = re.sub(r'[^a-zA-Z0-9]', '_', question[:30])
+    filename = f"agentscholar_{safe_q}_{timestamp}.pdf"
+    output_path = Path(output_dir) / filename
+
+    # ── Build PDF ──────────────────────────────────────────────────────────────
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    # Header
+    pdf.set_fill_color(15, 52, 96)  # Dark blue
+    pdf.rect(0, 0, 210, 35, 'F')
+
+    pdf.set_font("Helvetica", "B", 22)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_xy(10, 8)
+    pdf.cell(0, 10, "AgentScholar", ln=True)
+
+    pdf.set_font("Helvetica", "", 10)
+    pdf.set_xy(10, 20)
+    pdf.cell(0, 8, "Multi-Agent AI Research Assistant", ln=True)
+
+    # Reset text color
+    pdf.set_text_color(0, 0, 0)
+    pdf.set_y(45)
+
+    # Metadata bar
+    pdf.set_fill_color(240, 244, 248)
+    pdf.rect(10, 43, 190, 18, 'F')
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_xy(14, 46)
+    pdf.set_text_color(80, 80, 80)
+    pdf.cell(90, 6, f"Generated: {datetime.now().strftime('%B %d, %Y at %H:%M')}", ln=False)
+    pdf.cell(0, 6, "Powered by Groq + Gemini + FAISS", ln=True)
+    pdf.set_text_color(0, 0, 0)
+
+    pdf.set_y(68)
+
+    # Question section
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(15, 52, 96)
+    pdf.cell(0, 8, "Research Question", ln=True)
+
+    pdf.set_draw_color(15, 52, 96)
+    pdf.set_line_width(0.5)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(3)
+
+    pdf.set_font("Helvetica", "", 11)
+    pdf.set_text_color(40, 40, 40)
+    pdf.set_fill_color(248, 250, 252)
+    pdf.rect(10, pdf.get_y(), 190, 14, 'F')
+    pdf.set_x(14)
+    pdf.multi_cell(186, 7, question)
+    pdf.ln(5)
+
+    # Answer section
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(15, 52, 96)
+    pdf.cell(0, 8, "Research Answer", ln=True)
+
+    pdf.set_line_width(0.5)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(4)
+
+    # Process answer — handle markdown headers
+    pdf.set_text_color(30, 30, 30)
+    lines = clean_answer.split('\n')
+
+    for line in lines:
+        line = line.strip()
+        if not line:
+            pdf.ln(3)
+            continue
+
+        if line.startswith('## '):
+            # Section header
+            pdf.set_font("Helvetica", "B", 12)
+            pdf.set_text_color(15, 52, 96)
+            pdf.ln(2)
+            pdf.set_x(10)
+            pdf.multi_cell(190, 7, line[3:])
+            pdf.set_draw_color(200, 210, 220)
+            pdf.set_line_width(0.3)
+            pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+            pdf.ln(2)
+            pdf.set_text_color(30, 30, 30)
+
+        elif line.startswith('# '):
+            # Main header
+            pdf.set_font("Helvetica", "B", 13)
+            pdf.set_text_color(15, 52, 96)
+            pdf.ln(2)
+            pdf.set_x(10)
+            pdf.multi_cell(190, 8, line[2:])
+            pdf.ln(2)
+            pdf.set_text_color(30, 30, 30)
+
+        elif line.startswith('- ') or line.startswith('• '):
+            # Bullet point
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_x(14)
+            pdf.multi_cell(186, 6, f"• {line[2:]}")
+
+        elif line.startswith('**') and line.endswith('**'):
+            # Bold line
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.set_x(10)
+            pdf.multi_cell(190, 6, line.strip('*'))
+            pdf.set_font("Helvetica", "", 10)
+
+        else:
+            # Normal text
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_x(10)
+            pdf.multi_cell(190, 6, line)
+
+    # Footer on each page
+    pdf.set_y(-20)
+    pdf.set_draw_color(200, 200, 200)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.set_font("Helvetica", "I", 8)
+    pdf.set_text_color(150, 150, 150)
+    pdf.cell(0, 8,
+        "Generated by AgentScholar | github.com/yourusername/agentscholar | Free & Open Source",
+        align='C'
+    )
+
+    # Save
+    pdf.output(str(output_path))
+    logger.info(f"PDF report saved: {output_path}")
+    return str(output_path)
+
+
+if __name__ == "__main__":
+    # Smoke test
+    test_q = "What is machine learning?"
+    test_a = """## Overview
+Machine learning is a subset of artificial intelligence that enables systems to learn from data.
+
+## Key Concepts
+- Supervised learning uses labelled data
+- Unsupervised learning finds patterns in unlabelled data
+- Reinforcement learning learns through rewards
+
+[Source: MLresearch.pdf]
+
+## Conclusion
+Machine learning is transforming industries by automating complex tasks.
+"""
+    path = generate_pdf_report(test_q, test_a)
+    print(f"PDF generated: {path}")

@@ -1,0 +1,40 @@
+# Environment — NEVER commit API keys
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Vector store (rebuild from documents)
+faiss_index/
+
+# Exports
+exports/
+
+# Daily counter (user-specific)
+daily_counter.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temp files
+write_requirements.py
