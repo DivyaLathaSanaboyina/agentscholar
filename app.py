@@ -33,6 +33,14 @@ def _init_session_state() -> None:
         if key not in st.session_state:
             st.session_state[key] = value
 
+    # Load persisted history on first run
+    if not st.session_state.chat_history:
+        from tasks import load_question_history
+        raw = load_question_history()
+        st.session_state.chat_history = [
+            (item["question"], item["answer"], item.get("provider", "Groq"))
+            for item in raw
+        ]
 
 def _get_vsm() -> VectorStoreManager:
     if st.session_state.vsm is None:
@@ -300,7 +308,10 @@ def _run_research(question: str) -> None:
         if st.button("📄 Export as PDF"):
             _export_pdf(question, answer, key_suffix="main")
 
+    # Save to session state AND disk
     st.session_state.chat_history.append((question, answer, provider_display))
+    from tasks import save_question_history
+    save_question_history(question, answer, provider_display)
     st.rerun()
 
 

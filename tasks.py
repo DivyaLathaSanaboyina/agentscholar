@@ -47,6 +47,30 @@ def increment_daily_usage() -> int:
     COUNTER_FILE.write_text(json.dumps(usage))
     return usage["count"]
 
+# ── Question history persistence ──────────────────────────────────────────────
+HISTORY_FILE = Path("./question_history.json")
+
+def save_question_history(question: str, answer: str, provider: str) -> None:
+    """Save question to persistent history file."""
+    history = load_question_history()
+    history.append({
+        "question": question,
+        "answer": answer,
+        "provider": provider,
+        "date": str(date.today()),
+        "timestamp": __import__('datetime').datetime.now().strftime("%H:%M")
+    })
+    HISTORY_FILE.write_text(__import__('json').dumps(history, indent=2))
+
+def load_question_history() -> list:
+    """Load question history from disk."""
+    if HISTORY_FILE.exists():
+        try:
+            return json.loads(HISTORY_FILE.read_text())
+        except Exception:
+            return []
+    return []
+
 
 def get_remaining_questions() -> int:
     usage = get_daily_usage()
