@@ -38,3 +38,12 @@ Thumbs.db
 
 # Temp files
 write_requirements.py
+
+
+
+.envgsk*
+question_history.json
+daily_counter.json
+exports/
+write_requirements.py
+export_patch.py
