@@ -2,8 +2,8 @@
 agents.py  -  AgentScholar
 ─────────────────────────────────────────────────────────────────────────────
 Dual-LLM strategy:
-  Primary   → Groq  (mixtral-8x7b-32768)  fast, free, 18k TPM
-  Fallback  → Google Gemini (gemini-1.5-flash)  free, 1M tokens/day, detailed
+  Primary   → Groq  (llama-3.3-70b-versatile)  fast, free, 18k TPM
+  Fallback  → Google Gemini (gemini-flash-latest)  free, auto-updating alias
 
 When Groq hits a rate limit, agents automatically switch to Gemini
 so users always get a detailed answer without errors.
@@ -36,15 +36,17 @@ def _get_groq_llm() -> LLM:
         model="groq/llama-3.3-70b-versatile",
         api_key=_GROQ_KEY,
         temperature=_TEMPERATURE,
-        max_tokens=2048,   # Full detail
+        max_tokens=2048,
         max_retries=2,
     )
 
 
 def _get_gemini_llm() -> LLM:
-    """Gemini Flash - free, 1M tokens/day, very detailed answers."""
+    """Gemini Flash-Lite - free tier's most generous model by far
+    (roughly 1,000-1,500 requests/day vs ~20/day on newer paid-tier
+    Flash models that 'latest' aliases can resolve to)."""
     return LLM(
-        model="gemini/gemini-1.5-flash",
+        model="gemini/gemini-2.5-flash-lite",
         api_key=_GEMINI_KEY,
         temperature=_TEMPERATURE,
         max_tokens=2048,
@@ -115,7 +117,7 @@ def create_researcher_agent() -> Agent:
         llm=_get_llm(),
         verbose=True,
         allow_delegation=False,
-        max_iter=3,
+        max_iter=4,
         max_rpm=3,
     )
 
@@ -147,7 +149,7 @@ def create_analyzer_agent() -> Agent:
         llm=_get_llm(),
         verbose=True,
         allow_delegation=False,
-        max_iter=3,
+        max_iter=4,
         max_rpm=3,
     )
 
@@ -166,18 +168,23 @@ def create_fact_checker_agent() -> Agent:
             "## Verification Summary\n"
             "[claim verdicts and confidence score]\n\n"
             "## Final Answer\n"
-            "[complete detailed answer from the analyzer]"
+            "[complete detailed answer from the analyzer]\n\n"
+            "IMPORTANT: when calling a tool, call it ONE claim at a time with "
+            "a single valid JSON object as the action input — never bundle "
+            "multiple claims or tool calls into one action."
         ),
         backstory=(
             "You are a rigorous fact-checker who verifies claims against source "
             "documents. You always preserve the full detail of verified answers "
-            "and only correct or caveat claims that are unsupported."
+            "and only correct or caveat claims that are unsupported. You are "
+            "careful and methodical about tool call formatting, checking one "
+            "claim per tool call."
         ),
         tools=[tools["fact_check"]],
         llm=_get_llm(),
         verbose=True,
         allow_delegation=False,
-        max_iter=2,
+        max_iter=6,
         max_rpm=3,
     )
 
@@ -186,7 +193,7 @@ def create_all_agents() -> dict:
     """Create all agents with the current best available LLM."""
     return {
         "researcher": create_researcher_agent(),
-        "analyzer": create_analyzer_agent(),
+        "analyzer":   create_analyzer_agent(),
         "fact_checker": create_fact_checker_agent(),
     }
 

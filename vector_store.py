@@ -43,9 +43,13 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 
 # HuggingFace embeddings – runs locally, no API key needed
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 
 from langchain_core.documents import Document
+
+# run once, locally
+from sentence_transformers import SentenceTransformer
+SentenceTransformer("all-MiniLM-L6-v2")  # caches to ~/.cache/huggingface
 
 # ── Load environment variables ────────────────────────────────────────────────
 load_dotenv()

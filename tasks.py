@@ -81,6 +81,20 @@ def check_daily_limit() -> bool:
     return get_daily_usage()["count"] < DAILY_LIMIT
 
 
+def run(self, question: str) -> str:
+    if not check_daily_limit():
+        usage = get_daily_usage()
+        return (
+            f"⚠️ Daily limit reached ({DAILY_LIMIT} questions/day).\n"
+            f"Used today: {usage['count']}/{DAILY_LIMIT}\n"
+            f"Your limit resets tomorrow at midnight."
+        )
+
+    if not question.strip():
+        return "Error: Please provide a non-empty question."
+
+    # ── rest of your existing code ──
+
 # ── Task factories ────────────────────────────────────────────────────────────
 
 def create_research_task(question: str, researcher_agent) -> Task:
